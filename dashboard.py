@@ -15,6 +15,19 @@ df['date'] = pd.to_datetime(df['date'], errors='coerce')
 df['month_period'] = df['date'].dt.to_period('M').astype(str)
 
 # -----------------------------
+# RISK SCORING LOGIC
+# -----------------------------
+def classify_risk(row):
+    if row['percentage_laid_off'] >= 0.20:
+        return "High Risk 🔴"
+    elif row['percentage_laid_off'] >= 0.05:
+        return "Medium Risk 🟠"
+    else:
+        return "Low Risk 🟢"
+
+df['risk_level'] = df.apply(classify_risk, axis=1)
+
+# -----------------------------
 # UI LAYOUT
 # -----------------------------
 st.title("Layoff Dashboard (Working Version)")
@@ -30,7 +43,19 @@ filtered = df[df['month_period'] == selected_month]
 # DISPLAY COMPANIES
 # -----------------------------
 st.subheader(f"Companies with Layoffs in {selected_month}")
-st.dataframe(filtered[['company', 'total_laid_off', 'industry', 'location']])
+st.dataframe(filtered[['company', 'total_laid_off', 'industry', 'location', 'risk_level']])
+
+# -----------------------------
+# HIGH RISK COMPANIES SECTION
+# -----------------------------
+st.subheader("High Risk Companies (20%+ layoffs)")
+
+high_risk = filtered[filtered['risk_level'].str.contains("High")]
+
+if high_risk.empty:
+    st.write("No high-risk companies this month.")
+else:
+    st.table(high_risk[['company', 'total_laid_off', 'industry', 'location']])
 
 # -----------------------------
 # BAR CHART
